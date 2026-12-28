@@ -31,5 +31,5 @@ window.Globe = (() => {
     }
     return { tg: y, elevation: Math.asin(sun.cz) / rad, azimuth: sun.az, cz: sun.cz };
   }
-  return { predict };
+  return { predict, solar, directFraction };
 })();
