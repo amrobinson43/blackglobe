@@ -62,7 +62,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
     <div class="res" id="res"><svg viewBox="0 0 400 440" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
         <defs><radialGradient id="g" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#5c5c5c"/><stop offset=".35" stop-color="#242424"/><stop offset="1" stop-color="#060606"/></radialGradient></defs>
         <circle id="sunDot" r="34" fill="#fff"/><path d="M296 380h12v80h-12z" fill="#060606"/><circle cx="302" cy="318" r="82" fill="url(#g)"/></svg>
-      <div aria-live="polite"><b>Predicted black globe</b><output id="out" for="ta td ws sr ap lat lon when zone">–</output><div id="diff"></div></div>
+      <div aria-live="polite"><b>Predicted black globe</b><output id="out" for="ta td ws sr ap lat lon when zone">–</output></div>
       <div id="like" style="max-width:52%" class="small"></div></div>
   </div>
   <ul id="warn"></ul>
@@ -87,11 +87,11 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 
 <section class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>How it works</h2><div class="cols" style="margin-top:18px">
   <div><h3>Data</h3><p>587,792 one-minute readings from five sensor pairs at three sites, June 22 to December 21, 2026. The globes are 60 mm across, so results may not match a standard 150 mm globe.</p></div>
-  <div><h3>Model</h3><p>Gradient-boosted decision trees (LightGBM) predict how far the globe sits above or below air temperature. The full model uses current weather, averages over the past two hours, and sun position. It never sees past globe readings.</p></div>
+  <div><h3>Model</h3><p>A random forest averages 100 decision trees, each predicting the black globe temperature itself. The full model uses current weather, averages over the past two hours, and sun position. It never sees past globe readings.</p></div>
   <div><h3>Limits</h3><p id="limits"></p></div>
 </div></div></section>
 </main>
-<script src="data.js"></script><script src="model.js"></script><script src="predict.js"></script>
+<script src="data.js?v=2"></script><script src="model.js?v=2"></script><script src="predict.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i), D=DATA, ids=['ta','td','ws','sr','ap'];
@@ -122,15 +122,14 @@ function run(){
   const note=[]; let r=null;
   if(!bad.length){
     r=Globe.predict({...S,lat,lon,time});
-    const [,lo,hi]=D.band.find(b=>S.sr<=b[0])||D.band.at(-1), x=r.tg-S.ta;
+    const [,lo,hi]=D.band.find(b=>S.sr<=b[0])||D.band.at(-1);
     $('out').textContent=minus(show('t',r.tg))+unit('t');
-    $('diff').textContent=Math.abs(d(x))<.05?'Same as the air':`${Math.abs(d(x)).toFixed(1)}${unit('t')} ${x>0?'warmer':'cooler'} than the air`;
     $('like').innerHTML=`Likely between <b>${minus(show('t',r.tg+lo))}</b> and <b>${minus(show('t',r.tg+hi))}${unit('t')}</b>. In the new-station test, 90% of measurements at similar sunlight fell within this range around the prediction.`;
     for(const k of ids){const [a,b]=D.range[k]; if(S[k]<a||S[k]>b) note.push(`${name[k]} is outside the model’s data (${minus(show(kind[k],a))} to ${show(kind[k],b)} ${unit(kind[k])}), so this is a rough guess.`);}
     const clear=r.cz>0?1098*r.cz*Math.exp(-.057/r.cz):0;
     if(S.sr>20&&r.elevation<-1) note.push('The sun is below the horizon at this place and time, but solar radiation is above zero. Check the time and time zone.');
     else if(S.sr>1.25*clear+40) note.push(`That is more sunlight than a clear sky gives at this time (about ${Math.round(clear)} W/m²). Check the time, place and solar value.`);
-  } else {$('out').textContent='–';$('diff').textContent='';$('like').textContent='';}
+  } else {$('out').textContent='–';$('like').textContent='';}
   $('warn').replaceChildren(...[...bad,...note].map(t=>Object.assign(document.createElement('li'),{textContent:t})));
   const up=!r||r.elevation>-1; $('res').classList.toggle('night',!up);
   const dot=$('sunDot'); dot.style.display=up?'':'none';
@@ -170,7 +169,7 @@ function plot(){
 }
 function all(){
   document.querySelectorAll('[data-l]').forEach(e=>e.textContent=unit(e.dataset.l));
-  $('limits').textContent=`The data hold no readings from January to mid-June, and winds rarely passed ${show('w',D.range.ws[1])} ${unit('w')}. Air temperatures ran from about ${minus(show('t',D.range.ta[0]))} to ${show('t',D.range.ta[1])}${unit('t')}. Don’t use this alone for heat-safety decisions.`;
+  $('limits').textContent=`The data hold no readings from January to mid-June, and winds rarely passed ${show('w',D.range.ws[1])} ${unit('w')}. Air temperatures ran from about ${minus(show('t',D.range.ta[0]))} to ${show('t',D.range.ta[1])}${unit('t')}. A random forest can’t predict beyond what it was trained on, so it does poorly in colder or hotter weather than that. Don’t use this alone for heat-safety decisions.`;
   fill();run();scores();
 }
 const seg=(id,key,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; $(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b)); fn(b.dataset[key]);});

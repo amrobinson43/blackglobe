@@ -1,4 +1,4 @@
-// Black globe model in the browser: a direct port of scripts/common.py (sun position, features) plus the LightGBM trees in model.js.
+// Black globe model in the browser: a direct port of scripts/common.py (sun position, features) plus the random forest trees in model.js.
 window.Globe = (() => {
   const M = window.MODEL, rad = Math.PI / 180, mod = (a, b) => ((a % b) + b) % b;
   const buf = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
@@ -29,7 +29,7 @@ window.Globe = (() => {
       do i = x[F[o + i]] <= T[o + i] ? L[o + i] : R[o + i]; while (i >= 0);
       y += V[M.loff[k] + ~i];
     }
-    return { tg: ta + y, elevation: Math.asin(sun.cz) / rad, azimuth: sun.az, cz: sun.cz };
+    return { tg: y, elevation: Math.asin(sun.cz) / rad, azimuth: sun.az, cz: sun.cz };
   }
   return { predict };
 })();
