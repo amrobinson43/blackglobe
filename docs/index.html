@@ -31,16 +31,18 @@ output{display:block;font-size:clamp(34px,3.8vw,46px);line-height:1;font-weight:
 .rr{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:end}.rr div{grid-column:1/-1;position:relative;height:12px;margin-top:4px;background:color-mix(in srgb,currentColor 16%,transparent);border-radius:6px}.rr i{position:absolute;top:0;height:12px;background:currentColor;border-radius:6px}.rr u{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:currentColor;outline:2px solid var(--pf);border-radius:2px}
 .res{--pf:#ffc61a}.res.night{--pf:#1b2a52}
 #warn{color:var(--warn);font-weight:600;margin:12px 0 0;padding:0;list-style:none}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:24px 0 36px}.tiles>div{border-top:6px solid var(--sun);padding-top:12px}
-.tiles b{display:block;font-size:clamp(38px,5vw,56px);line-height:1.1;font-weight:800;font-stretch:112%}
+a{color:inherit;text-underline-offset:3px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin:24px 0 36px}.tiles>div{border-top:6px solid var(--sun);padding-top:12px}
+dl{margin:8px 0 12px}dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}dt{font-size:14px;white-space:nowrap}dt i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px}dd{margin:0;font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}thead th{border-color:var(--ink);font-size:14px;vertical-align:bottom}tbody th{padding-top:18px}
-#plot{position:relative}#plot svg{display:block;width:100%;height:auto;overflow:visible}#plot text{fill:var(--mute);font-size:13px}
+.plot{position:relative}.plot h4{margin:0 0 4px;font-size:16px}.plot svg{display:block;width:100%;height:auto;overflow:visible}.plot text{fill:var(--mute);font-size:16px}
 .key{display:flex;align-items:center;gap:8px;margin-bottom:6px}.key i{width:110px;height:12px;background:linear-gradient(90deg in oklab,var(--c0),var(--c1))}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .bg{margin-bottom:18px}.bar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;height:20px;font-size:14px;font-variant-numeric:tabular-nums}.bar i{display:block;height:16px;border-radius:0 4px 4px 0}
-#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:5px;font-size:14px;display:none;width:max-content;max-width:220px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:5px;font-size:14px;display:none;width:max-content;max-width:220px}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+@media(max-width:1000px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:820px){.tool,.two,.cols{grid-template-columns:minmax(0,1fr)}.res{order:-1;min-height:340px}}
 @media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr);gap:18px}form{padding:16px}table{font-size:14px}}
 </style>
@@ -49,7 +51,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 <main>
 <section class="band"><div class="in">
   <div class="top"><div><h1>Black globe temperature model</h1>
-    <p style="margin:0">A black globe thermometer shows how hot sun, air and wind feel together. This page estimates its reading from ordinary weather station data, using a random forest and two physics models, Klimo and Liljegren.</p></div>
+    <p style="margin:0">A black globe thermometer shows how hot sun, air and wind feel together. This page estimates its reading from ordinary weather station data, using a random forest and two physics models, Klimo and Liljegren. <a href="equations.html">See the equations</a>.</p></div>
     <div class="seg" id="units" role="group" aria-label="Units"><button type="button" data-u="m" aria-pressed="true">°C, m/s</button><button type="button" data-u="i" aria-pressed="false">°F, mph</button></div></div>
   <div class="tool">
     <form id="f" novalidate>
@@ -76,49 +78,50 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 </div></section>
 
 <section class="band" style="border-top:1px solid var(--line)"><div class="in">
-  <div class="top" style="margin-bottom:0"><div><h2>How accurate is it?</h2><p id="lead" style="margin:0"></p></div>
-    <div class="seg" id="ver" role="group" aria-label="Model version"><button type="button" data-v="steady" aria-pressed="true">Calculator</button><button type="button" data-v="full" aria-pressed="false">Full model</button></div></div>
-  <div class="tiles">
-    <div><h3>R²</h3><b id="r2"></b><p class="small">Share of the ups and downs in globe temperature that the model explains. 1 is perfect. <span id="airr2"></span></p></div>
-    <div><h3>RMSE</h3><b id="rmse"></b><p class="small">Root mean square error: a typical miss, with large misses counted more heavily. Lower is better.</p></div>
-    <div><h3>Mean absolute error</h3><b id="mae"></b><p class="small">The average size of a miss, ignoring direction. Every miss counts in proportion to its size. Lower is better.</p></div>
+  <div class="top" style="margin-bottom:0"><div><h2>How accurate are they?</h2><p style="margin:0">All three models, given current readings only and scored on the same minutes at stations the random forest had never seen.</p></div>
+    <div class="seg" id="time" role="group" aria-label="Time of day"><button type="button" data-w="day" aria-pressed="true">Day</button><button type="button" data-w="night" aria-pressed="false">Night</button><button type="button" data-w="all" aria-pressed="false">All hours</button></div></div>
+  <div class="tiles" id="tiles">
+    <div><h3>R²</h3><dl data-s="r2"></dl><p class="small">Share of the ups and downs in globe temperature that the model explains. 1 is perfect.</p></div>
+    <div><h3>RMSE</h3><dl data-s="rmse"></dl><p class="small">Root mean square error: a typical miss, with large misses counted more heavily. Lower is better.</p></div>
+    <div><h3>Mean absolute error</h3><dl data-s="mae"></dl><p class="small">The average size of a miss, ignoring direction. Lower is better.</p></div>
+    <div><h3>Bias</h3><dl data-s="bias"></dl><p class="small">The average of predicted minus measured. Below zero means the model reads too cool. Near zero is better.</p></div>
   </div>
-  <div class="two">
-    <div><h3>Predicted against measured, daytime</h3><p class="small mute">New-station test. The line marks a perfect prediction.</p><p class="small mute key">Fewer minutes <i></i> More</p><div id="plot"></div></div>
-    <div><h3>Scores for each test</h3><p class="small mute">None of these data were used to fit the version being scored.</p>
-      <table><thead><tr><th>Test</th><th>R²</th><th>RMSE <span data-l="t"></span></th><th>MAE <span data-l="t"></span></th><th>Bias <span data-l="t"></span></th></tr></thead><tbody id="tb"></tbody></table>
-      <p class="small" style="margin-top:14px"><b>Bias</b> is the average of predicted minus measured, so a negative value means the model reads too cool. <span id="sta"></span></p></div>
-  </div>
+  <h3>Predicted against measured, <span class="tw"></span></h3><p class="small mute">The line marks a perfect prediction. Squares above it are too hot, below it too cool.</p><p class="small mute key">Fewer minutes <i></i> More</p>
+  <div class="cols" id="plots"></div>
+  <p class="small" style="margin-top:18px"><b>Accuracy varies by station.</b> <span id="sta"></span></p>
 </div></section>
 
 <section class="band" style="border-top:1px solid var(--line)"><div class="in">
-  <h2>How does it compare with Klimo and Liljegren?</h2>
-  <p>Both are physics models that balance the sun, air and wind acting on the globe, using current conditions only. Liljegren (2008) is a widely used method for heat stress estimates. Klimo Black Globe (KBG v0.2) is newer and experimental. All were scored on the same minutes.</p>
-  <p><b>At a new station, Liljegren had the largest errors, day and night. With current readings only, the random forest and Klimo are about equal there by day. With the past two hours of weather, the forest is clearly better there by day. Klimo had the smallest errors at night, though not by a clear margin over the forest at new stations, and was much better than the forest in weather colder than it was trained on.</b></p>
+  <h2>How do they compare in other tests?</h2>
+  <p><b>By day at a new station, the random forest and Klimo are about equal, and Liljegren has the largest errors. Give the forest the past two hours of weather and it becomes the most accurate there by day. In the Nov–Dec test, the forest met colder weather than it was trained on. Klimo was clearly best there at night. By day, it was level with Liljegren and with the forest given two hours of weather, and the forest with current readings only was worst.</b></p>
   <div class="two" style="margin-top:28px">
-    <div><h3>Typical miss (RMSE, <span data-l="t"></span>)</h3><p class="small mute">Shorter is better.</p><div class="leg small" id="leg"></div><div id="bars"></div></div>
-    <div><h3>All scores</h3><p class="small mute">New station means a site the forest had never seen. In the Nov–Dec test, the forest was trained only through October.</p>
+    <div><h3>Typical miss (RMSE, <span data-l="t"></span>), <span class="tw"></span></h3><p class="small mute">Shorter is better.</p><div class="leg small" id="leg"></div><div id="bars"></div></div>
+    <div><h3>All scores, <span class="tw"></span></h3><p class="small mute">Use Day, Night or All hours above to switch.</p>
       <table><thead><tr><th>Test and model</th><th>R²</th><th>RMSE <span data-l="t"></span></th><th>MAE <span data-l="t"></span></th><th>Bias <span data-l="t"></span></th></tr></thead><tbody id="kt"></tbody></table></div>
   </div>
-  <p class="small mute" style="margin-top:22px">Klimo and Liljegren were both set to these 60 mm globes and not otherwise tuned. Klimo’s default is 150 mm; Liljegren’s ground reflectivity was set to 0.2. Klimo expects wind measured 2 m above ground. Both used these stations’ wind as recorded, which may count against them. The published forest is trained on all the data, November and December included, so it should do better in the cold than this test shows.</p>
+  <div class="cols" style="margin-top:28px">
+    <div><h3>The three tests</h3><p class="small">In each test, the forest is scored only on data left out of its training: a whole station, whole weeks, or November and December. Klimo and Liljegren aren’t trained on these data, so their first two scores are the same.</p></div>
+    <div><h3>Liljegren’s ground setting</h3><p class="small">Liljegren’s program assumes the ground reflects 45% of sunlight, more than the roughly 20% usual for grass. At 45% it runs much too hot in strong sun here. With 20%, its daytime RMSE at a new station would fall from <span id="a45"></span> to <span id="a20"></span>.</p></div>
+    <div><h3>Setup</h3><p class="small">Klimo and Liljegren are set to these 60 mm globes and otherwise keep their original settings. Both expect wind measured 2 m above ground; station wind was used as recorded, which may count against them. The published forest is trained on all the data, so it should do better in the cold than the Nov–Dec test shows.</p></div>
+  </div>
 </div></section>
 
-<section class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>How it works</h2><div class="cols" style="margin-top:18px">
+<section class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>How it works</h2><p>The forest learned from data; Klimo and Liljegren balance the heat a globe gains and loses. <a href="equations.html">See the equations for all three</a>.</p><div class="cols" style="margin-top:18px">
   <div><h3>Data</h3><p>587,792 one-minute readings from five sensor pairs at three sites, June 22 to December 21, 2026. The globes are 60 mm across, so results may not match a standard 150 mm globe.</p></div>
-  <div><h3>Model</h3><p>A random forest averages 100 decision trees, each predicting the black globe temperature itself. The full model uses current weather, averages over the past two hours, and sun position. It never sees past globe readings.</p></div>
+  <div><h3>Random forest</h3><p>It averages 100 decision trees, each predicting the black globe temperature itself. The full model uses current weather, averages over the past two hours, and sun position. It never sees past globe readings.</p></div>
   <div><h3>Limits</h3><p id="limits"></p></div>
 </div></div></section>
 </main>
-<script src="data.js?v=2"></script><script src="klimo.js?v=5"></script><script src="klimo-model.js?v=4"></script><script src="model.js?v=2"></script><script src="predict.js?v=5"></script><script src="liljegren.js?v=5"></script>
+<script src="data.js?v=7"></script><script src="klimo-model.js?v=4"></script><script src="model.js?v=2"></script><script src="predict.js?v=5"></script><script src="liljegren.js?v=6"></script>
 <script>
 {
 const $=i=>document.getElementById(i), D=DATA, ids=['ta','td','ws','sr','ap'];
-let U='m', ver='steady';
+let U='m', W='day';
 const same=x=>x, conv={m:{t:[same,same,'°C',1],w:[same,same,'m/s',1],p:[same,same,'hPa',0],s:[same,same,'W/m²',0]},
   i:{t:[c=>c*1.8+32,f=>(f-32)/1.8,'°F',1],w:[v=>v*2.236936,v=>v/2.236936,'mph',1],p:[v=>v*.02953,v=>v/.02953,'inHg',2],s:[same,same,'W/m²',0]}};
 const kind={ta:'t',td:'t',ws:'w',sr:'s',ap:'p'}, name={ta:'Air temperature',td:'Dew point',ws:'Wind speed',sr:'Solar radiation',ap:'Pressure'};
 const C=k=>conv[U][k], show=(k,v)=>C(k)[0](v).toFixed(C(k)[3]), unit=k=>C(k)[2], d=v=>U=='i'?v*1.8:v;
-const minus=s=>String(s).replace('-','−'), dt=(v,n=1)=>minus(d(v).toFixed(n));
+const minus=s=>String(s).replace('-','−'), dt=(v,n=1)=>minus(d(v).toFixed(n).replace(/^-(0\.0+)$/,'$1'));
 const S={ta:30,td:20,ws:1,sr:800,ap:995};                       // metric values behind the form
 
 $('when').value='2026-07-15T13:00'; $('lat').value=35; $('lon').value=-81;
@@ -142,9 +145,9 @@ function run(){
   if(!bad.length){
     r=Globe.predict({...S,lat,lon,time});
     const out=ids.some(k=>S[k]<D.range[k][0]||S[k]>D.range[k][1]), X={...S,lat,lon,time}, at=B=>(B.find(b=>S.sr<=b[0])||B.at(-1)).slice(1), T=v=>minus(show('t',v));
-    const M=[['Random forest',r.tg,at(D.band),'out'],['Klimo',Klimo.predict(X),at(KLIMO_BAND),'kout'],['Liljegren',Liljegren.predict(X),at(LILJ_BAND),'lout']].map(([n,v,[a,b],id],i)=>({n,v,id,a:v+a,b:v+b,none:out&&!i})), lo=Math.min(...M.map(m=>m.none?m.v:m.a))-1, hi=Math.max(...M.map(m=>m.none?m.v:m.b))+1, P=v=>100*(v-lo)/(hi-lo);
+    const M=[['Random forest',r.tg,at(D.band.forest),'out'],['Klimo',Klimo.predict(X),at(D.band.klimo),'kout'],['Liljegren',Liljegren.predict(X),at(D.band.liljegren),'lout']].map(([n,v,[a,b],id],i)=>({n,v,id,a:v+a,b:v+b,none:out&&!i})), lo=Math.min(...M.map(m=>m.none?m.v:Math.min(m.a,m.v)))-1, hi=Math.max(...M.map(m=>m.none?m.v:Math.max(m.b,m.v)))+1, P=v=>100*(v-lo)/(hi-lo);
     $('rng').innerHTML=M.map(m=>`<div class="rr"><span><b>${m.n}</b><br>${m.none?'No reliable range for these inputs':`Likely ${T(m.a)} to ${T(m.b)}${unit('t')}${out?', untested here':''}`}</span><output id="${m.id}">${T(m.v)}${unit('t')}</output><div>${m.none?'':`<i style="left:${P(m.a)}%;width:${P(m.b)-P(m.a)}%"></i>`}<u style="left:${P(m.v)}%"></u></div></div>`).join('');
-    $('like').textContent='The marker is each prediction. In testing at similar sunlight, 9 in 10 measured globes fell inside the bar and 1 in 10 fell outside it.';
+    $('like').textContent='The marker is each prediction. In testing at similar sunlight, 9 in 10 measured globes fell inside the bar and 1 in 10 fell outside it.'+(M.some(m=>!m.none&&(m.v<m.a||m.v>m.b))?' A marker outside its bar means that model usually reads too hot or too cool in this much sun.':'');
     for(const k of ids){const [a,b]=D.range[k]; if(S[k]<a||S[k]>b) note.push(`${name[k]} is outside the forest’s training data (${minus(show(kind[k],a))} to ${show(kind[k],b)} ${unit(kind[k])}), so its prediction is a rough guess.`);}
     const clear=r.cz>0?1098*r.cz*Math.exp(-.057/r.cz):0;
     if(S.sr>20&&r.elevation<-1) note.push('The sun is below the horizon at this place and time, but solar radiation is above zero. Check the time and time zone.');
@@ -160,47 +163,42 @@ for(const k of ids) $(k).addEventListener('input',()=>{S[k]=$(k).value===''?NaN:
 for(const k of ['lat','lon','when','zone']) $(k).addEventListener('input',run);
 $('f').addEventListener('submit',e=>e.preventDefault());
 
-const cap={full:'The full model is given the real readings from the past two hours.',steady:'These scores are for the random forest as the calculator runs it, with only the current reading.'};
+const N={forest:'Random forest',klimo:'Klimo',liljegren:'Liljegren',forest2h:'Forest, past two hours'}, KC={forest:1,klimo:0,liljegren:3,forest2h:2}, M3=['forest','klimo','liljegren'], TW={day:'daytime',night:'night',all:'all hours'};
+const T3={site:'New station',cv:'Same stations, unseen weeks',fwd:'Nov–Dec, forest trained through October'}, get=(m,t,w=W)=>D.scores.find(x=>x.m==m&&x.test==t&&x.when==w), sw=m=>`<i style="background:var(--k${KC[m]})"></i>`;
 function scores(){
-  const g=(t,w)=>D.scores.find(s=>s.v==ver&&s.test==t&&s.when==w), m=g('site','day');
-  $('lead').textContent=`${cap[ver]} These are daytime scores at stations it had never seen.`;
-  $('r2').textContent=m.r2.toFixed(2); $('rmse').textContent=dt(m.rmse)+unit('t'); $('mae').textContent=dt(m.mae)+unit('t');
-  $('airr2').textContent=`Simply using air temperature gives ${D.airOnly.r2.toFixed(2)}.`;
-  const T={site:'New station',cv:'Same stations, unseen weeks',fwd:'Same stations, Nov–Dec, fitted through Oct'}, W={day:'Day',night:'Night',all:'All hours'};
-  $('tb').innerHTML=Object.keys(T).filter(t=>g(t,'day')).map(t=>`<tr><th colspan="5" scope="rowgroup">${T[t]}</th></tr>`+Object.keys(W).map(w=>{const s=g(t,w);return `<tr><td>${W[w]}</td><td>${s.r2.toFixed(3)}</td><td>${dt(s.rmse,2)}</td><td>${dt(s.mae,2)}</td><td>${dt(s.bias,2)}</td></tr>`}).join('')).join('');
-  const v=Object.values(D.station[ver]); $('sta').textContent=`Accuracy varies by sensor pair: daytime RMSE in the new-station test ran from ${dt(Math.min(...v))} to ${dt(Math.max(...v))}${unit('t')}.`;
-  plot();
+  document.querySelectorAll('.tw').forEach(e=>e.textContent=TW[W]);
+  document.querySelectorAll('#tiles dl').forEach(e=>{const k=e.dataset.s; e.innerHTML=M3.map(m=>{const x=get(m,'site')[k];return `<div><dt>${sw(m)}${N[m]}</dt><dd>${k=='r2'?x.toFixed(3):dt(x)+unit('t')}</dd></div>`}).join('');});
+  $('sta').textContent=`RMSE across the five sensor pairs ran from `+M3.map(m=>{const [a,b]=D.station[m+' '+W];return `${dt(a)} to ${dt(b)}${unit('t')} for ${m=='forest'?'the random forest':N[m]}`}).join(', ')+'.';
+  const ms=['forest','klimo','liljegren','forest2h'], top=Math.max(...D.scores.map(x=>x.rmse));
+  $('leg').innerHTML=ms.map(m=>`<span>${sw(m)}${N[m]}</span>`).join('');
+  $('bars').innerHTML=Object.entries(T3).map(([t,l])=>`<div class="bg"><b class="small">${l}</b>`+ms.map(m=>{const x=get(m,t);return `<div class="bar" title="${N[m]}: RMSE ${dt(x.rmse,2)}${unit('t')}, ${x.n.toLocaleString('en-US')} minutes"><i style="width:${100*x.rmse/top}%;background:var(--k${KC[m]})"></i>${dt(x.rmse)}</div>`}).join('')+'</div>').join('');
+  $('kt').innerHTML=Object.entries(T3).map(([t,l])=>`<tr><th colspan="5" scope="rowgroup">${l}</th></tr>`+ms.map(m=>{const x=get(m,t);return `<tr><td>${N[m]}</td><td>${x.r2.toFixed(3)}</td><td>${dt(x.rmse,2)}</td><td>${dt(x.mae,2)}</td><td>${dt(x.bias,2)}</td></tr>`}).join('')).join('');
+  $('a45').textContent=dt(get('liljegren','site','day').rmse)+unit('t'); $('a20').textContent=dt(3.58)+unit('t');
+  $('plots').replaceChildren(...M3.map(plot));
 }
-function plot(){
-  const {lo,step,n}=D.density, q=D.density[ver], A=0, B=30, P=44, Z=420, s=(Z-P)/(B-A), max=Math.max(...q.map(c=>c[2])), tot=q.reduce((a,c)=>a+c[2],0);
-  const X=i=>P+(i-A)*s, val=i=>lo+i*step, pos=t=>(t-lo)/step;
-  const ticks=(U=='i'?[32,60,90,120]:[0,10,20,30,40,50]).map(t=>[t,pos(U=='i'?(t-32)/1.8:t)]);
-  const yv=i=>Z-(i-A)*s;
-  $('plot').innerHTML=`<svg viewBox="0 ${P-8} ${Z+4} ${Z+8}" role="img" aria-label="Density of predicted against measured globe temperature. Most minutes lie close to the perfect-prediction line.">`+
-   ticks.map(([t,p])=>`<path d="M${X(p)} ${Z}V${yv(B)}M${P} ${yv(p)}H${Z}" stroke="var(--line)" fill="none"/><text x="${X(p)}" y="${Z+18}" text-anchor="middle">${t}</text><text x="${P-8}" y="${yv(p)+4}" text-anchor="end">${t}</text>`).join('')+
-   q.filter(c=>c[0]<B&&c[1]<B).map(c=>`<rect data-c="${c}" x="${X(c[0])+.5}" y="${yv(c[1]+1)+.5}" width="${s-1}" height="${s-1}" style="fill:color-mix(in oklab,var(--c1) ${Math.round(100*Math.log(c[2])/Math.log(max))}%,var(--c0))"/>`).join('')+
-   `<path d="M${P} ${Z}L${Z} ${yv(B)}" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/><text x="${(P+Z)/2}" y="${Z+38}" text-anchor="middle">Measured globe (${unit('t')})</text><text transform="translate(11 ${Z/2+20}) rotate(-90)" text-anchor="middle">Predicted globe (${unit('t')})</text></svg><div id="tip"></div>`;
-  const tip=$('tip'), box=$('plot');
+function plot(m){
+  const {lo,step,n:B}=D.density, q=D.density[m+' '+W], P=44, Z=420, s=(Z-P)/B, max=Math.max(...M3.flatMap(k=>D.density[k+' '+W].map(c=>c[2]))), tot=q.reduce((a,c)=>a+c[2],0);
+  const X=i=>P+i*s, Y=i=>Z-i*s, val=i=>lo+i*step, pos=t=>(t-lo)/step, box=document.createElement('div'); box.className='plot';
+  const ticks=(U=='i'?[32,60,90,120,150]:[0,20,40,60]).map(t=>[t,pos(U=='i'?(t-32)/1.8:t)]);
+  box.innerHTML=`<h4>${N[m]}</h4><svg viewBox="0 ${P-8} ${Z+4} ${Z+8}" role="img" aria-label="${N[m]}: predicted against measured globe temperature">`+
+   ticks.map(([t,p])=>`<path d="M${X(p)} ${Z}V${P}M${P} ${Y(p)}H${Z}" stroke="var(--line)" fill="none"/><text x="${X(p)}" y="${Z+18}" text-anchor="middle">${t}</text><text x="${P-8}" y="${Y(p)+5}" text-anchor="end">${t}</text>`).join('')+
+   q.filter(c=>c[0]>=0&&c[1]>=0&&c[0]<B&&c[1]<B).map(c=>`<rect data-c="${c}" x="${X(c[0])+.4}" y="${Y(c[1]+1)+.4}" width="${s-.8}" height="${s-.8}" style="fill:color-mix(in oklab,var(--c1) ${Math.round(100*Math.log(c[2])/Math.log(max))}%,var(--c0))"/>`).join('')+
+   `<path d="M${P} ${Z}L${Z} ${P}" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/><text x="${(P+Z)/2}" y="${Z+40}" text-anchor="middle">Measured (${unit('t')})</text><text transform="translate(12 ${(P+Z)/2}) rotate(-90)" text-anchor="middle">Predicted (${unit('t')})</text></svg><div class="tip"></div>`;
+  const tip=box.querySelector('.tip');
   box.onpointermove=e=>{const c=e.target.dataset?.c; if(!c){tip.style.display='none';return}
     const [a,b,k]=c.split(',').map(Number), r=box.getBoundingClientRect(), R=i=>`${minus(show('t',val(i)))} to ${minus(show('t',val(i+1)))}${unit('t')}`;
     tip.innerHTML=`Measured ${R(a)}<br>Predicted ${R(b)}<br>${k.toLocaleString('en-US')} minutes (${(100*k/tot).toFixed(k/tot<.001?2:1)}%)`; tip.style.display='block';
     tip.style.left=Math.max(0,Math.min(e.clientX-r.left+12,r.width-tip.offsetWidth))+'px'; tip.style.top=Math.max(0,e.clientY-r.top-tip.offsetHeight-10)+'px';};
   box.onpointerleave=()=>tip.style.display='none';
-}
-const KM={liljegren:'Liljegren',klimo:'Klimo',steady:'Forest, current readings',full:'Forest, past two hours'}, KC={liljegren:3,klimo:0,steady:1,full:2}, KT=[['new station','day','New station, day'],['new station','night','New station, night'],['Nov-Dec','day','Nov–Dec, day'],['Nov-Dec','night','Nov–Dec, night']];
-function klimo(){
-  const top=Math.max(...KLIMO.map(x=>x.rmse)), get=(t,g,m)=>KLIMO.find(x=>x.test==t&&x.group==g&&x.model==m), ks=Object.keys(KM);
-  $('leg').innerHTML=ks.map(m=>`<span><i style="background:var(--k${KC[m]})"></i>${KM[m]}</span>`).join('');
-  $('bars').innerHTML=KT.map(([t,g,l])=>`<div class="bg"><b class="small">${l}</b>`+ks.map(m=>{const x=get(t,g,m);return `<div class="bar" title="${KM[m]}: RMSE ${dt(x.rmse,2)}${unit('t')}, ${x.n.toLocaleString('en-US')} minutes"><i style="width:${100*x.rmse/top}%;background:var(--k${KC[m]})"></i>${dt(x.rmse)}</div>`}).join('')+'</div>').join('');
-  $('kt').innerHTML=KT.map(([t,g,l])=>`<tr><th colspan="5" scope="rowgroup">${l}</th></tr>`+ks.map(m=>{const x=get(t,g,m);return `<tr><td>${KM[m]}</td><td>${x.r2.toFixed(3)}</td><td>${dt(x.rmse,2)}</td><td>${dt(x.mae,2)}</td><td>${dt(x.bias,2)}</td></tr>`}).join('')).join('');
+  return box;
 }
 function all(){
   document.querySelectorAll('[data-l]').forEach(e=>e.textContent=unit(e.dataset.l));
   $('limits').textContent=`The data hold no readings from January to mid-June, and winds rarely passed ${show('w',D.range.ws[1])} ${unit('w')}. Air temperatures ran from about ${minus(show('t',D.range.ta[0]))} to ${show('t',D.range.ta[1])}${unit('t')}. A random forest can’t predict beyond what it was trained on, so it does poorly in colder or hotter weather than that. Don’t use this alone for heat-safety decisions.`;
-  fill();run();scores();klimo();
+  fill();run();scores();
 }
 const seg=(id,key,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; $(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b)); fn(b.dataset[key]);});
-seg('units','u',u=>{U=u;all();}); seg('ver','v',v=>{ver=v;scores();}); all();
+seg('units','u',u=>{U=u;all();}); seg('time','w',w=>{W=w;scores();}); all();
 }
 </script>
 </body>

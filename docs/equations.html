@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black globe equations</title>
+<meta name="description" content="The equations behind the random forest, Klimo and Liljegren black globe temperature models, and the accuracy statistics.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#141414,#f2f2f0);--mute:light-dark(#5a5a57,#b0b0aa);--line:light-dark(#d6d6d2,#3a3a38);--sun:#ffc61a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Segoe UI",Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:clamp(28px,4vw,56px) max(5vw,16px)}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800;font-stretch:112%;margin:14px 0 12px}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.1;font-weight:800;font-stretch:112%;margin:56px 0 12px;padding-top:16px;border-top:6px solid var(--sun);scroll-margin-top:12px}
+h3{font-size:18px;margin:28px 0 4px}p{margin:0 0 12px;max-width:70ch}a{color:inherit;text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:18px}nav a{padding:10px 0}
+.eq{overflow-x:auto;overflow-y:hidden;padding:10px 0;margin:4px 0 12px}.small{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 16px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{border-color:var(--ink);font-size:14px}
+:focus-visible{outline:3px solid #257de0;outline-offset:2px}
+.katex-display{margin:0;text-align:left}.katex-display>.katex{text-align:left}
+</style>
+</head>
+<body><main>
+<a href="./">Back to the calculator</a>
+<h1>The equations</h1>
+<p>How each model turns weather readings into a black globe temperature. Klimo and Liljegren balance the heat a globe gains and loses. The random forest has no physical equation: it learned its rules from measurements.</p>
+<nav aria-label="Sections"><a href="#shared">Symbols and sunlight</a><a href="#forest">Random forest</a><a href="#klimo">Klimo</a><a href="#liljegren">Liljegren</a><a href="#differences">Differences</a><a href="#stats">Statistics</a></nav>
+
+<h2 id="shared">Symbols and sunlight</h2>
+<div class="scroll"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td data-t="T_g"></td><td>Black globe temperature. In kelvin inside the heat balances, shown in °C or °F.</td></tr>
+<tr><td data-t="T_a,\ T_d"></td><td>Air temperature and dew point. <span data-t="T_a"></span> is in kelvin inside the heat balances, <span data-t="T_d"></span> in °C.</td></tr>
+<tr><td data-t="u,\ P"></td><td>Wind speed (m/s) and station pressure (hPa)</td></tr>
+<tr><td data-t="S"></td><td>Measured solar radiation on a level surface (W/m²)</td></tr>
+<tr><td data-t="\theta,\ d"></td><td>Sun’s angle from straight overhead, and Earth–Sun distance (astronomical units)</td></tr>
+<tr><td data-t="D"></td><td>Globe diameter, 0.060 m here</td></tr>
+<tr><td data-t="\sigma"></td><td>Stefan–Boltzmann constant, <span data-t="5.6696\times10^{-8}"></span> W/m²K⁴</td></tr>
+</tbody></table></div>
+<h3>Sun angle</h3><p>From latitude <span data-t="\varphi"></span>, the sun’s declination <span data-t="\delta"></span> and hour angle <span data-t="H"></span>, which come from the date, time and longitude:</p>
+<div class="eq" data-e="\cos\theta=\sin\varphi\,\sin\delta+\cos\varphi\,\cos\delta\,\cos H"></div>
+<h3>Share of sunlight that is direct</h3><p>All three models split sunlight into a direct beam and scattered light with Liljegren’s formula. First compare the reading with the most the top of the atmosphere could supply, capped at 0.85:</p>
+<div class="eq" data-e="S^*=\min\!\left(\frac{S\,d^2}{1367\,\cos\theta},\ 0.85\right)"></div>
+<div class="eq" data-e="f=\exp\!\left(3-1.34\,S^*-\frac{1.65}{S^*}\right),\qquad 0\le f\le 0.9"></div>
+<p>The direct share <span data-t="f"></span> is zero when the sun is less than about half a degree above the horizon. In Klimo and Liljegren, a solar reading above the 0.85 cap is lowered to it.</p>
+
+<h2 id="forest">Random forest</h2>
+<p>The prediction is the average of 100 decision trees. Each tree asks a series of yes-or-no questions about the inputs and ends at a leaf holding an average measured globe temperature:</p>
+<div class="eq" data-e="T_g=\frac{1}{100}\sum_{b=1}^{100}\mathrm{tree}_b(\mathbf{x}),\qquad \mathrm{tree}_b(\mathbf{x})=\bar T_{g,\,\mathrm{leaf}_b(\mathbf{x})}"></div>
+<p>Training picks each question, an input <span data-t="j"></span> and a cut-off <span data-t="c"></span>, so that the two groups it makes have the least spread in measured globe temperature:</p>
+<div class="eq" data-e="\min_{j,\,c}\left[\sum_{x_{ij}\le c}\left(T_{g,i}-\bar T_{\mathrm{left}}\right)^2+\sum_{x_{ij}>c}\left(T_{g,i}-\bar T_{\mathrm{right}}\right)^2\right]"></div>
+<p>Each tree sees a random 30% sample of the training minutes, drawn with replacement, and each question a random 40% of the inputs. A tree has at most 1,000 leaves, with at least 20 samples in each.</p>
+<h3>Its 49 inputs</h3>
+<div class="scroll"><table><tbody>
+<tr><td>Current readings (5)</td><td data-t="T_a,\ T_d,\ u,\ S,\ P"></td></tr>
+<tr><td>Recent history (40)</td><td>For each reading, averages over 1, 2–3, 4–6, 7–10, 11–20, 21–30, 31–60 and 61–120 minutes ago</td></tr>
+<tr><td>Sun (4)</td><td><span data-t="\cos\theta"></span>, how far east and north the sun is, and the direct share <span data-t="f"></span></td></tr>
+</tbody></table></div>
+<p>History enters as the change from now, except sunlight, which enters as the average itself:</p>
+<div class="eq" data-e="\Delta x_{[m,n]}=\frac{1}{n-m+1}\sum_{k=m}^{n}x_{t-k}\;-\;x_t"></div>
+<p>The calculator only knows current readings, so it sets every change to zero and every past sunlight average to the current value.</p>
+
+<h2 id="klimo">Klimo</h2>
+<p>Klimo Black Globe (KBG v0.2) finds the globe temperature where absorbed sunlight plus absorbed heat radiation equals heat radiated away plus heat carried off by the air:</p>
+<div class="eq" data-e="0.98\left(\frac{I_b}{4}+\frac{I_d}{2}+\frac{0.225\,S}{2}\right)+0.95\left(\frac{L_\downarrow+L_\uparrow}{2}-\sigma T_g^4\right)-h\,(T_g-T_a)=0"></div>
+<p>0.98 is the share of sunlight the globe absorbs, 0.95 its emissivity and 0.225 the reflectivity of grass.</p>
+<h3>Heat carried off by the air</h3>
+<div class="eq" data-e="h=\frac{k}{D}\left[2+0.6\,(1.5)\,\mathrm{Pr}^{0.3333}\,\mathrm{Re}^{1/2}\left(\frac{\mathrm{Re}}{10^4}\right)^{-0.05}\right],\qquad \mathrm{Re}=\frac{\max(u,\,0.5)\,\rho\,D}{\mu}"></div>
+<h3>Heat radiation from sky and ground</h3>
+<div class="eq" data-e="L_\downarrow=0.575\,e^{0.143}\,\sigma T_a^4,\qquad L_\uparrow=0.97\,\sigma T_a^4+0.03\,L_\downarrow"></div>
+<p>The ground is taken to be at air temperature. Humidity enters through the vapor pressure <span data-t="e"></span> in hPa, equivalent to:</p>
+<div class="eq" data-e="e\approx1.004\times6.1121\,\exp\!\left(\frac{17.502\,T_d}{240.97+T_d}\right)"></div>
+<h3>Direct and scattered sunlight</h3><p>The beam starts as <span data-t="B=fS/\cos\theta"></span>, and the scattered light as <span data-t="S_d=S-B\cos\theta"></span>. Scattered light that comes from close around the sun is then moved into the beam:</p>
+<div class="eq" data-e="C=S_d\,\min\!\left(1,\ \frac{B\,d^2}{1367}\right),\qquad I_b=B+\frac{C}{\cos\theta},\qquad I_d=S_d-C"></div>
+<p>When the sun is low, the beam is also capped at a clear-sky limit, where <span data-t="m"></span> is how much air the sunlight crosses:</p>
+<div class="eq" data-e="B\le0.827\,\frac{1367}{d^2}\,\exp\!\left(-0.18\,m\,\frac{P}{1013.25}\right)"></div>
+<div class="eq" data-e="m=\frac{1.002432\cos^2\theta+0.148386\cos\theta+0.0096467}{\cos^3\theta+0.149864\cos^2\theta+0.0102963\cos\theta+0.000303978}"></div>
+<p>There, <span data-t="\cos\theta"></span> under <span data-t="C"></span> becomes its average over a 5° disc around the sun. This low-sun version applies fully below 5° of elevation and fades out by 10°:</p>
+<div class="eq" data-e="w=1-t^2(3-2t),\qquad t=\frac{\mathrm{elevation}-5^\circ}{5^\circ}\ \text{limited to }0\ldots1"></div>
+
+<h2 id="liljegren">Liljegren</h2>
+<p>Liljegren and colleagues (2008) use the same kind of balance, rearranged so that it can be solved by repeated guesses:</p>
+<div class="eq" data-e="T_g^4=\frac{\varepsilon_a+\varepsilon_s}{2}\,T_a^4-\frac{h}{\varepsilon_g\,\sigma}\,(T_g-T_a)+\frac{S\,(1-\alpha_g)}{2\,\varepsilon_g\,\sigma}\left[f\left(\frac{1}{2\cos\theta}-1\right)+1+\alpha_s\right]"></div>
+<div class="scroll"><table><thead><tr><th>Constant</th><th>Meaning</th><th>Value</th></tr></thead><tbody>
+<tr><td data-t="\alpha_s"></td><td>Ground reflectivity</td><td>0.45</td></tr>
+<tr><td data-t="\alpha_g"></td><td>Globe reflectivity</td><td>0.05</td></tr>
+<tr><td data-t="\varepsilon_g"></td><td>Globe emissivity</td><td>0.95</td></tr>
+<tr><td data-t="\varepsilon_s"></td><td>Ground emissivity</td><td>0.999</td></tr>
+<tr><td data-t="\varepsilon_a"></td><td>Air emissivity</td><td data-t="0.575\,e^{0.143}"></td></tr>
+</tbody></table></div>
+<h3>Heat carried off by the air</h3>
+<div class="eq" data-e="h=\frac{k}{D}\left[2+0.6\,\mathrm{Re}^{1/2}\,\mathrm{Pr}^{0.3333}\right],\qquad \mathrm{Re}=\frac{\max(u,\,0.13)\,\rho\,D}{\mu}"></div>
+<h3>Properties of air</h3><p>Klimo uses these too. They are evaluated midway between globe and air temperature, <span data-t="T_f=(T_g+T_a)/2"></span>:</p>
+<div class="eq" data-e="\mu=\frac{2.6693\times10^{-6}\sqrt{28.97\,T_f}}{3.617^2\,\Omega},\qquad \Omega=1.048-0.034\,\frac{T_f/97-2.9}{0.4}"></div>
+<div class="eq" data-e="k=(c_p+1.25R)\,\mu,\qquad \mathrm{Pr}=\frac{c_p}{c_p+1.25R},\qquad \rho=\frac{100\,P}{R\,T_f}"></div>
+<p>with <span data-t="c_p=1003.5"></span> and <span data-t="R=8314.34/28.97"></span> J/kg K.</p>
+<p class="small">The constants, including the ground reflectivity of 0.45, are taken from the authors’ published program, which cites the paper.</p>
+
+<h2 id="differences">Where Klimo and Liljegren differ</h2>
+<div class="scroll"><table><thead><tr><th></th><th>Klimo</th><th>Liljegren</th></tr></thead><tbody>
+<tr><td>Ground reflectivity</td><td>0.225 (grass)</td><td>0.45</td></tr>
+<tr><td>Sunlight absorbed by the globe</td><td>98%</td><td>95%</td></tr>
+<tr><td>Wind cooling</td><td>1.5 times the standard sphere formula, with a slightly weaker response to wind</td><td>Standard sphere formula</td></tr>
+<tr><td>Lowest wind used</td><td>0.5 m/s</td><td>0.13 m/s</td></tr>
+<tr><td>Bright sky around the sun</td><td>Counted with the direct beam</td><td>Not separated</td></tr>
+<tr><td>Original globe size</td><td>150 mm</td><td>50.8 mm</td></tr>
+<tr><td>Globe size used here</td><td>60 mm</td><td>60 mm</td></tr>
+</tbody></table></div>
+
+<h2 id="stats">Accuracy statistics</h2>
+<p>For <span data-t="n"></span> minutes with measured globe <span data-t="y_i"></span>, prediction <span data-t="\hat y_i"></span> and average measurement <span data-t="\bar y"></span>:</p>
+<div class="eq" data-e="R^2=1-\frac{\sum(y_i-\hat y_i)^2}{\sum(y_i-\bar y)^2},\qquad \mathrm{RMSE}=\sqrt{\frac1n\sum(\hat y_i-y_i)^2}"></div>
+<div class="eq" data-e="\mathrm{MAE}=\frac1n\sum\left|\hat y_i-y_i\right|,\qquad \mathrm{Bias}=\frac1n\sum(\hat y_i-y_i)"></div>
+<h3>Likely range</h3><p>The calculator adds the 5th and 95th percentiles of past misses, <span data-t="y-\hat y"></span>, to each prediction. The percentiles come from test minutes in the same sunlight band (up to 5, 100, 300, 500, 700, or above 700 W/m²).</p>
+
+<h2 id="sources">Sources</h2>
+<p>Liljegren JC, Carhart RA, Lawday P, Tschopp S, Sharp R. Modeling the wet bulb globe temperature using standard meteorological measurements. <i>Journal of Occupational and Environmental Hygiene</i> 2008;5(10):645–655. <a href="https://doi.org/10.1080/15459620802310770">doi.org/10.1080/15459620802310770</a></p>
+<p>Liljegren’s program: WBGT, Version 1.1. This product includes software produced by UChicago Argonne, LLC under Contract No. DE-AC02-06CH11357 with the Department of Energy. <a href="https://github.com/mdljts/wbgt">Source code</a></p>
+<p>Klimo Black Globe: KBG experimental v0.2, © 2026 klimo.wbgt authors, MIT License.</p>
+</main>
+<script>for(const e of document.querySelectorAll('[data-t],[data-e]'))e.textContent=e.dataset.t||e.dataset.e;</script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<script>if(window.katex)for(const e of document.querySelectorAll('[data-t],[data-e]'))katex.render(e.dataset.t||e.dataset.e,e,{displayMode:!!e.dataset.e,throwOnError:false});</script>
+</body></html>
